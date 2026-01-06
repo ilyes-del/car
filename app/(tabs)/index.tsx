@@ -1,98 +1,100 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
+import { EngineControl } from '@/components/EngineControl';
+import { MapComponent } from '@/components/MapComponent';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { Device, GPSData, Vehicle } from '@/constants/types';
+import { vehicleService } from '@/services/VehicleService';
+import { Car, Cpu, Signal } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [location, setLocation] = useState<GPSData>(vehicleService.getLiveLocation());
+  const [vehicle, setVehicle] = useState<Vehicle>(vehicleService.getVehicleInfo());
+  const [device, setDevice] = useState<Device>(vehicleService.getDeviceInfo());
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLocation(vehicleService.getLiveLocation());
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <ThemedView style={styles.header}>
+        <ThemedText type="title">Car Track Dashboard</ThemedText>
+        <ThemedText style={styles.subtitle}>Real-time monitoring & control</ThemedText>
       </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
+
+      <MapComponent location={location} />
+
+      <View style={styles.statsGrid}>
+        <View style={styles.statCard}>
+          <Car color="#2196F3" size={20} />
+          <ThemedText type="defaultSemiBold">{vehicle.plateNumber}</ThemedText>
+          <ThemedText style={styles.statLabel}>Plate Number</ThemedText>
+        </View>
+        <View style={styles.statCard}>
+          <Signal color="#4CAF50" size={20} />
+          <ThemedText type="defaultSemiBold">{device.connectionMode}</ThemedText>
+          <ThemedText style={styles.statLabel}>Connection</ThemedText>
+        </View>
+        <View style={styles.statCard}>
+          <Cpu color="#FF9800" size={20} />
+          <ThemedText type="defaultSemiBold">{location.speed} km/h</ThemedText>
+          <ThemedText style={styles.statLabel}>Current Speed</ThemedText>
+        </View>
+      </View>
+
+      <EngineControl />
+
+      <ThemedView style={styles.infoSection}>
+        <ThemedText type="subtitle">Device Info</ThemedText>
+        <ThemedText>IMEI: {device.imei}</ThemedText>
+        <ThemedText>SIM: {device.simNumber}</ThemedText>
+        <ThemedText>Status: {vehicle.status.toUpperCase()}</ThemedText>
       </ThemedView>
-    </ParallaxScrollView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+  },
+  content: {
+    padding: 20,
+    paddingTop: 60,
+  },
+  header: {
+    marginBottom: 20,
+  },
+  subtitle: {
+    opacity: 0.6,
+  },
+  statsGrid: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    padding: 12,
+    borderRadius: 12,
     alignItems: 'center',
-    gap: 8,
+    marginHorizontal: 4,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  statLabel: {
+    fontSize: 10,
+    opacity: 0.6,
+    marginTop: 4,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  infoSection: {
+    marginTop: 20,
+    padding: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
   },
 });
